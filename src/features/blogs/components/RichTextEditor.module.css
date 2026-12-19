@@ -1,0 +1,105 @@
+.wrapper {
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-page);
+  min-width: 0;
+}
+
+.wrapper:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgb(31 111 178 / 22%);
+}
+
+.wrapper[data-invalid='true'] {
+  border-color: var(--color-text-error);
+}
+
+.toolbar {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+  padding-right: var(--space-2);
+  margin-right: var(--space-1);
+  border-right: 1px solid var(--color-divider);
+}
+
+.group:last-child {
+  border-right: 0;
+}
+
+.tool {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-heading);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--color-surface-tint-light);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--color-surface-tint);
+  border-color: var(--palette-teal-200);
+}
+
+.tool:disabled {
+  opacity: 0.4;
+}
+
+.content {
+  padding: var(--space-4) var(--space-5);
+  min-height: 320px;
+}
+
+.content :global(.ProseMirror) {
+  min-height: 280px;
+  outline: none;
+}
+
+.content :global(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.content :global(.ProseMirror img.ProseMirror-selectednode) {
+  outline: 3px solid var(--color-focus);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

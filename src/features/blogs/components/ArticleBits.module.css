@@ -1,0 +1,20 @@
+.thumb {
+  flex: none;
+  width: 72px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-surface-parchment);
+}
+
+.thumbEmpty {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-divider);
+}
+
+.thumbEmpty svg {
+  width: 18px;
+  height: 18px;
+}

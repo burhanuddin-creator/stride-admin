@@ -1,0 +1,77 @@
+/* Article typography shared by the editor and the preview. */
+.prose {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-text-body);
+  overflow-wrap: break-word;
+}
+
+.prose > * + * {
+  margin-top: 1em;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.prose h2,
+.prose h3 {
+  font-family: var(--font-heading);
+  color: var(--color-text-heading);
+  line-height: var(--leading-snug);
+  margin-top: 1.6em;
+}
+
+.prose h2 {
+  font-size: 1.5rem;
+}
+
+.prose h3 {
+  font-size: 1.2rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+  margin-bottom: 0;
+}
+
+.prose li + li {
+  margin-top: 0.35em;
+}
+
+.prose li p {
+  margin: 0;
+}
+
+.prose li::marker {
+  color: var(--palette-clay-500);
+}
+
+.prose blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0.25em 0 0.25em 1.1em;
+  border-left: 3px solid var(--palette-clay-500);
+  color: var(--palette-teal-900);
+  font-style: italic;
+}
+
+.prose a {
+  color: var(--color-action-link);
+  font-weight: 500;
+}
+
+.prose img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin: 1.5em 0;
+}
+
+.prose img:not([src]),
+.prose img[src=''] {
+  min-height: 80px;
+  background: var(--color-surface-parchment);
+}

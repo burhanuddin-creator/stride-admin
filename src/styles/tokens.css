@@ -1,0 +1,137 @@
+/*
+ * Stride admin design tokens.
+ * Raw palette values are copied from the public website (stridephysical/src/styles/tokens.css) so the admin
+ * matches the brand: deep teal, warm ivory/parchment and restrained clay/copper accents.
+ * Components use the semantic tokens, never the raw palette.
+ */
+:root {
+  /* ---- Raw palette (from the public site) ---- */
+  --palette-teal-950: #0c2e33;
+  --palette-teal-900: #0f3439;
+  --palette-teal-800: #113b40;
+  --palette-teal-700: #1b4d52;
+  --palette-teal-500: #4a7c7d;
+  --palette-teal-200: #c9dcda;
+  --palette-teal-100: #e4edeb;
+  --palette-teal-50: #eef4f2;
+
+  --palette-clay-800: #7f4527;
+  --palette-clay-700: #96502c;
+  --palette-clay-600: #9b5d34;
+  --palette-clay-500: #b0703f;
+
+  --palette-sand-300: #e1c9a3;
+  --palette-sand-200: #eadece;
+  --palette-sand-100: #f3e9db;
+  --palette-parchment: #f5ede0;
+  --palette-cream: #f7f4ef;
+  --palette-cream-light: #fbf9f6;
+  --palette-white: #ffffff;
+
+  --palette-ink-800: #3f4443;
+  --palette-ink-600: #565c5b;
+
+  --palette-green-700: #2f6b3b;
+  --palette-green-50: #eef4ee;
+  --palette-red-700: #a3261b;
+  --palette-red-50: #fbeceb;
+  --palette-amber-800: #7a4d00;
+  --palette-amber-50: #fdf3e1;
+
+  /* ---- Semantic: text ---- */
+  --color-text-heading: var(--palette-teal-900);
+  --color-text-body: var(--palette-ink-800);
+  /* #565c5b on white/ivory ≥ 6.4:1 — muted text stays comfortably readable. */
+  --color-text-muted: var(--palette-ink-600);
+  --color-text-accent: var(--palette-clay-700);
+  --color-text-on-dark: var(--palette-white);
+  --color-text-on-dark-muted: #cfe0df;
+  --color-text-error: var(--palette-red-700);
+  --color-text-success: var(--palette-green-700);
+  --color-text-warning: var(--palette-amber-800);
+
+  /* ---- Semantic: surfaces ---- */
+  --color-surface-app: var(--palette-cream);
+  --color-surface-page: var(--palette-white);
+  --color-surface-subtle: var(--palette-cream-light);
+  --color-surface-parchment: var(--palette-parchment);
+  --color-surface-sand: var(--palette-sand-100);
+  --color-surface-tint: var(--palette-teal-100);
+  --color-surface-tint-light: var(--palette-teal-50);
+  --color-surface-card: var(--palette-white);
+  --color-surface-dark: var(--palette-teal-800);
+  --color-surface-darker: var(--palette-teal-950);
+  --color-surface-success: var(--palette-green-50);
+  --color-surface-error: var(--palette-red-50);
+  --color-surface-warning: var(--palette-amber-50);
+
+  /* ---- Semantic: actions ---- */
+  --color-action-primary: var(--palette-teal-800);
+  --color-action-primary-hover: var(--palette-teal-700);
+  --color-action-on-primary: var(--palette-white);
+  --color-action-accent: var(--palette-clay-600);
+  --color-action-accent-hover: var(--palette-clay-800);
+  --color-action-danger: var(--palette-red-700);
+  --color-action-link: var(--palette-clay-700);
+  --color-action-link-hover: var(--palette-clay-800);
+
+  /* ---- Semantic: borders ---- */
+  --color-border-subtle: #e8e2d8;
+  --color-border-card: #e6dfd3;
+  --color-border-control: #8e9593; /* ≥ 3:1 against white for form controls */
+  --color-border-strong: var(--palette-teal-800);
+  --color-divider: #ddd5c8;
+  --color-focus: #1f6fb2;
+  --color-focus-on-dark: #ffd27a;
+
+  /* ---- Typography ---- */
+  --font-heading: 'Manrope Variable', 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+  --tracking-eyebrow: 0.16em;
+
+  /* ---- Spacing / layout ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3rem;
+
+  --sidebar-width: 264px;
+  --topbar-height: 64px;
+  --content-max: 1240px;
+  --page-gutter: clamp(1rem, 0.6rem + 1.8vw, 2rem);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgb(17 59 64 / 4%), 0 4px 14px rgb(17 59 64 / 5%);
+  --shadow-pop: 0 4px 10px rgb(17 59 64 / 8%), 0 18px 40px rgb(17 59 64 / 14%);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms linear;
+    --transition-base: 0ms linear;
+  }
+}
