@@ -11,7 +11,7 @@ import { Field, formStyles } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Panel } from '@/components/ui/Panel';
 import { useToast } from '@/components/ui/Toast';
-import { APP } from '@/config/app';
+import { APP, IS_DEMO } from '@/config/app';
 import { DataError, errorMessage } from '@/data/errors';
 import { useRepository, useWorkspace, useWorkspaceData } from '@/data/WorkspaceProvider';
 import { can } from '@/features/auth/permissions';
@@ -20,6 +20,7 @@ import { formatBytes } from '@/features/media/model';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/features/people/model';
 import { SETTINGS_LIMITS, type WorkspaceSettings } from '../model';
 import styles from './Settings.module.css';
+import Link from 'next/link';
 
 function BlogSettingsForm({ initial }: { initial: WorkspaceSettings }) {
   const repository = useRepository();
@@ -113,7 +114,15 @@ export function SettingsScreen() {
       <PageHeader
         breadcrumbs={[{ label: 'Overview', href: '/overview' }, { label: 'Settings' }]}
         title="Settings"
-        description={isAdmin ? 'Blog details, your account and the demo workspace.' : 'Your account and the demo workspace. Blog settings are managed by administrators.'}
+        description={
+          IS_DEMO
+            ? isAdmin
+              ? 'Blog details, your account and the demo workspace.'
+              : 'Your account and the demo workspace. Blog settings are managed by administrators.'
+            : isAdmin
+              ? 'Blog details and your account.'
+              : 'Your account. Blog settings are managed by administrators.'
+        }
       />
 
       <div className={styles.grid}>
@@ -146,7 +155,14 @@ export function SettingsScreen() {
               </dd>
             </dl>
             <p className={styles.note}>
-              This is a simulated demo account. Passwords and sign-in security will be managed by the Stride server in Phase 2.
+              {IS_DEMO ? (
+                'This is a simulated demo account. Passwords and sign-in security will be managed by the Stride server in Phase 2.'
+              ) : (
+                <>
+                  To change your password, sign out and use <Link href="/login/reset">Forgot password?</Link> — a single-use
+                  link is emailed to you. Your name, email and role are changed by an administrator.
+                </>
+              )}
             </p>
           </Panel>
 
@@ -154,17 +170,29 @@ export function SettingsScreen() {
             <div className={styles.connection}>
               <PlugZap aria-hidden="true" />
               <div>
-                <p>
-                  Status: <Badge tone="neutral">Not connected</Badge>
-                </p>
-                <p className={styles.muted}>
-                  Phase 1 uses sample data in this browser. In Phase 2 this admin will read and save content through the Stride
-                  Laravel API ({APP.plannedApiHost}).
-                </p>
+                {IS_DEMO ? (
+                  <>
+                    <p>
+                      Status: <Badge tone="neutral">Not connected</Badge>
+                    </p>
+                    <p className={styles.muted}>
+                      Phase 1 demo: sample data in this browser. The connected admin reads and saves content through the Stride
+                      Laravel API.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Status: <Badge tone="success">Connected</Badge>
+                    </p>
+                    <p className={styles.muted}>Content is read from and saved to the Stride server ({APP.apiBaseUrl.replace(/^https?:\/\//, '')}).</p>
+                  </>
+                )}
               </div>
             </div>
           </Panel>
 
+          {IS_DEMO && (
           <Panel title="Demo workspace" titleId="workspace-title">
             <dl className={styles.facts}>
               <dt>Saved in</dt>
@@ -180,6 +208,7 @@ export function SettingsScreen() {
               <p className={styles.note}>Only administrators can reset the demo workspace.</p>
             )}
           </Panel>
+          )}
         </div>
       </div>
 

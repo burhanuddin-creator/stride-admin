@@ -15,6 +15,7 @@ import type { MediaItem } from '../model';
 import { useMediaUpload } from '../useMediaUpload';
 import styles from './Media.module.css';
 import { UploadButton } from './UploadButton';
+import { IS_DEMO } from '@/config/app';
 
 interface MediaPickerDialogProps {
   open: boolean;
@@ -107,8 +108,9 @@ function PickerBody({ mode, selectedId, onClose, onSelect }: MediaPickerDialogPr
         />
       </div>
       <p className={styles.uploadNote}>
-        Demo uploads are resized and kept in this browser only (up to 5 MB each). Durable uploads to the Stride server
-        will be connected in Phase 2.
+        {IS_DEMO
+          ? 'Demo uploads are resized and kept in this browser only (up to 5 MB each). Durable uploads to the Stride server will be connected in Phase 2.'
+          : 'JPG, PNG or WebP, up to 5 MB each. Uploads are saved to the Stride media library.'}
       </p>
       {uploadErrors.length > 0 && (
         <Alert tone="error" title="Some files weren’t uploaded" live>

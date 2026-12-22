@@ -8,10 +8,11 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { APP } from '@/config/app';
+import { APP, IS_DEMO } from '@/config/app';
 import { NAVIGATION, isActive, isGroup } from '@/config/navigation';
 import { useRepository, useWorkspace } from '@/data/WorkspaceProvider';
 import { can } from '@/features/auth/permissions';
+import { SessionExpiredDialog } from '@/features/auth/components/SessionExpiredDialog';
 import { useSession } from '@/features/auth/SessionProvider';
 import { ROLE_LABELS, type Person } from '@/features/people/model';
 import { NavigationGuardProvider, useNavigationGuard } from './NavigationGuard';
@@ -79,7 +80,7 @@ function DemoPill() {
 function Shell({ person, children }: { person: Person; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut } = useSession();
+  const { signOut, expired } = useSession();
   const { confirmNavigation } = useNavigationGuard();
   const workspace = useWorkspace();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -114,8 +115,7 @@ function Shell({ person, children }: { person: Person; children: ReactNode }) {
 
   const requestSignOut = () => {
     confirmNavigation(() => {
-      signOut();
-      router.replace('/login');
+      void signOut().then(() => router.replace('/login'));
     });
   };
 
@@ -143,7 +143,7 @@ function Shell({ person, children }: { person: Person; children: ReactNode }) {
             <ExternalLink aria-hidden="true" />
             <span className="visually-hidden">(opens in a new tab)</span>
           </a>
-          <p>{APP.phase}. Changes stay in this browser and never reach the live website.</p>
+          <p>{IS_DEMO ? `${APP.phase}. Changes stay in this browser and never reach the live website.` : `${APP.phase}. Changes are saved to the Stride server.`}</p>
         </div>
       </aside>
 
@@ -164,8 +164,12 @@ function Shell({ person, children }: { person: Person; children: ReactNode }) {
             <Link href="/overview" className={styles.mobileLogo}>
               <img src="/brand/logo-lockup.webp" alt="Stride Physical Therapy — Admin overview" width={758} height={240} />
             </Link>
-            <DemoPill />
-            <span className={styles.demoNote}>Simulated sign-in · sample data saved in this browser only</span>
+            {IS_DEMO && (
+              <>
+                <DemoPill />
+                <span className={styles.demoNote}>Simulated sign-in · sample data saved in this browser only</span>
+              </>
+            )}
           </div>
           <div className={styles.topbarEnd}>
             <a className={styles.liveLink} href={APP.liveSiteUrl} target="_blank" rel="noopener noreferrer">
@@ -197,6 +201,8 @@ function Shell({ person, children }: { person: Person; children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {expired && <SessionExpiredDialog email={person.email} onSignOut={requestSignOut} />}
 
       <dialog
         ref={drawerRef}
@@ -239,29 +245,77 @@ function Shell({ person, children }: { person: Person; children: ReactNode }) {
             <ExternalLink aria-hidden="true" />
             <span className="visually-hidden">(opens in a new tab)</span>
           </a>
-          <p>{APP.phase}. Sample data saved in this browser only.</p>
+          <p>{IS_DEMO ? `${APP.phase}. Sample data saved in this browser only.` : `${APP.phase}. Changes are saved to the Stride server.`}</p>
         </div>
       </dialog>
     </div>
   );
 }
 
-/** Gate: waits for the workspace and the simulated session, then renders the admin layout. */
+function GateCard({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.gate}>
+      <div className={styles.gateCard}>
+        <img src="/brand/logo-lockup.webp" alt="Stride Physical Therapy" width={758} height={240} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Gate: waits for the session and the workspace, then renders the admin layout. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const workspace = useWorkspace();
   const repository = useRepository();
-  const { session } = useSession();
+  const { session, retry } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
-    if (session.status === 'signed-out' && workspace.status === 'ready') {
+    // Demo: wait for the sample workspace (it holds the accounts). API: nothing loads before sign-in.
+    if (session.status === 'signed-out' && (!IS_DEMO || workspace.status === 'ready')) {
       router.replace(session.explicit ? '/login' : `/login?next=${encodeURIComponent(pathname)}`);
     }
   }, [session, workspace.status, router, pathname]);
 
-  if (workspace.status === 'error') {
+  if (session.status === 'unavailable') {
+    return (
+      <GateCard>
+        <ErrorState
+          title="Stride Admin can’t connect to the server"
+          actions={
+            session.retryable ? (
+              <Button variant="primary" onClick={retry}>
+                Try again
+              </Button>
+            ) : undefined
+          }
+        >
+          {session.message}
+        </ErrorState>
+      </GateCard>
+    );
+  }
+
+  if (!IS_DEMO && session.status === 'signed-in' && workspace.status === 'error') {
+    return (
+      <GateCard>
+        <ErrorState
+          title="The content couldn’t be loaded"
+          actions={
+            <Button variant="primary" onClick={() => void repository.load()}>
+              Try again
+            </Button>
+          }
+        >
+          {workspace.message}
+        </ErrorState>
+      </GateCard>
+    );
+  }
+
+  if (IS_DEMO && workspace.status === 'error') {
     return (
       <div className={styles.gate}>
         <div className={styles.gateCard}>
@@ -291,14 +345,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
-  if (session.status !== 'signed-in') {
+  if (session.status !== 'signed-in' || workspace.status !== 'ready') {
+    const label =
+      session.status === 'signed-out' ? 'Redirecting to sign in…' : IS_DEMO ? 'Loading the demo workspace…' : 'Loading content…';
     return (
-      <div className={styles.gate}>
-        <div className={styles.gateCard}>
-          <img src="/brand/logo-lockup.webp" alt="Stride Physical Therapy" width={758} height={240} />
-          <LoadingState label={session.status === 'signed-out' ? 'Redirecting to sign in…' : 'Loading the demo workspace…'} lines={3} />
-        </div>
-      </div>
+      <GateCard>
+        <LoadingState label={label} lines={3} />
+      </GateCard>
     );
   }
 

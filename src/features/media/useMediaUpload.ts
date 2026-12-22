@@ -5,7 +5,8 @@ import { DataError, errorMessage } from '@/data/errors';
 import { useRepository } from '@/data/WorkspaceProvider';
 import { useCurrentUser } from '@/features/auth/SessionProvider';
 import type { MediaItem } from './model';
-import { UploadError, prepareUpload } from './upload';
+import { IS_DEMO } from '@/config/app';
+import { UploadError, prepareApiUpload, prepareUpload } from './upload';
 
 export interface UploadResult {
   uploaded: MediaItem[];
@@ -25,13 +26,13 @@ export function useMediaUpload() {
     try {
       for (const file of Array.from(files)) {
         try {
-          const prepared = await prepareUpload(file);
+          const prepared = IS_DEMO ? await prepareUpload(file) : await prepareApiUpload(file);
           result.uploaded.push(await repository.addMedia(prepared, actor));
         } catch (error) {
           if (error instanceof DataError && error.code === 'storage-full') {
             result.storageFull = true;
             result.errors.push(`“${file.name}” wasn’t saved: ${error.message}`);
-          } else if (error instanceof UploadError) {
+          } else if (error instanceof UploadError || (error instanceof DataError && error.code === 'validation')) {
             result.errors.push(error.message);
           } else {
             result.errors.push(`“${file.name}” wasn’t uploaded: ${errorMessage(error)}`);

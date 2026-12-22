@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { APP } from '@/config/app';
 import { isSafeContentHref } from './url';
 
 /**
@@ -28,7 +29,9 @@ function ensureHooks() {
     }
     if (node.tagName === 'IMG') {
       const src = node.getAttribute('src') ?? '';
-      const allowed = src.startsWith('/') || /^data:image\/(png|jpeg|webp);base64,/i.test(src) || /^https:/i.test(src);
+      // Same-app paths, demo data URLs, https images, and the Stride API's media files (http only in local development).
+      const apiMedia = !!APP.apiBaseUrl && src.startsWith(`${APP.apiBaseUrl}/media/blog/`);
+      const allowed = src.startsWith('/') || /^data:image\/(png|jpeg|webp);base64,/i.test(src) || /^https:/i.test(src) || apiMedia;
       if (!allowed) node.removeAttribute('src');
       if (!node.hasAttribute('alt')) node.setAttribute('alt', '');
     }

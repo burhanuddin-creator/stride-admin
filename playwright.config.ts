@@ -32,6 +32,8 @@ export default defineConfig({
     command: `npm run build && npx next start -p ${port}`,
     url: `http://localhost:${port}/login`,
     reuseExistingServer: false,
+    // The workflow tests run against the browser-only demo workspace; they never call a real API.
+    env: { NEXT_PUBLIC_DEMO_MODE: 'true', NEXT_PUBLIC_API_BASE_URL: '' },
     timeout: 400_000,
   },
 });

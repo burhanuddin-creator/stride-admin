@@ -20,6 +20,7 @@ import { formatShortDate } from '@/lib/dates';
 import { STATUS_LABELS, UNCATEGORIZED_LABEL, categoryName, type Article, type ArticleStatus } from '../model';
 import { CoverThumb, FeaturedBadge, KindBadge, StatusBadge } from './ArticleBits';
 import styles from './ArticlesScreen.module.css';
+import { IS_DEMO } from '@/config/app';
 
 const PAGE_SIZE = 8;
 
@@ -147,7 +148,11 @@ export function ArticlesScreen() {
       <PageHeader
         breadcrumbs={[{ label: 'Overview', href: '/overview' }, { label: 'Blogs' }, { label: 'All articles' }]}
         title="All articles"
-        description="Original Stride articles and links to external resources. Publishing here updates this demo only — not the live website."
+        description={
+          IS_DEMO
+            ? 'Original Stride articles and links to external resources. Publishing here updates this demo only — not the live website.'
+            : 'Original Stride articles and links to external resources. Published articles are public on the Stride blog feed.'
+        }
         actions={
           <ButtonLink href="/blogs/articles/new" variant="primary" icon={<Plus aria-hidden="true" />}>
             Create article
@@ -388,7 +393,7 @@ export function ArticlesScreen() {
       >
         {pending?.kind === 'delete' && (
           <p>
-            “{pending.article.title}” will be permanently removed from this demo workspace. This can’t be undone. To keep
+            “{pending.article.title}” will be permanently removed{IS_DEMO ? ' from this demo workspace' : ''}. This can’t be undone. To keep
             it out of view instead, archive it.
           </p>
         )}
@@ -408,7 +413,7 @@ export function ArticlesScreen() {
         {pending?.kind === 'unpublish' && (
           <p>
             “{pending.article.title}” will move back to drafts{pending.article.featured ? ' and will no longer be the featured article' : ''}.
-            In Phase 1 this changes the demo only; the live website is not affected.
+            {IS_DEMO ? ' In Phase 1 this changes the demo only; the live website is not affected.' : ' It stops being public.'}
           </p>
         )}
       </ConfirmDialog>

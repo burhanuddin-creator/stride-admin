@@ -12,6 +12,7 @@ import { CoverThumb, KindBadge, StatusBadge } from '@/features/blogs/components/
 import { categoryName } from '@/features/blogs/model';
 import { formatCalendarDate, formatDateTime, formatRelative, formatShortDate } from '@/lib/dates';
 import styles from './OverviewScreen.module.css';
+import { IS_DEMO } from '@/config/app';
 
 const CHECKLIST = [
   'A clear title and a short summary that says who the article is for.',
@@ -36,7 +37,7 @@ export function OverviewScreen() {
 
   const stats = [
     { label: 'Total articles', value: articles.length, href: '/blogs/articles', hint: 'All statuses' },
-    { label: 'Published', value: published, href: '/blogs/articles?status=published', hint: 'In this demo workspace' },
+    { label: 'Published', value: published, href: '/blogs/articles?status=published', hint: IS_DEMO ? 'In this demo workspace' : 'Public on the blog feed' },
     { label: 'Drafts', value: drafts, href: '/blogs/articles?status=draft', hint: 'Not yet published' },
     { label: 'Categories', value: categories.length, href: '/blogs/categories', hint: 'Plus Uncategorized' },
   ];

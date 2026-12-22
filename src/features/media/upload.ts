@@ -6,7 +6,7 @@ import { ACCEPTED_TYPES, DEMO_MAX_DIMENSION, MAX_UPLOAD_BYTES, formatBytes, type
  * 1. type check by MIME/extension AND by the file's first bytes (a renamed file is rejected);
  * 2. size check (5 MB, the planned Phase 2 limit);
  * 3. decode, then resize to ≤1600px and re-encode so it fits browser storage.
- * Phase 2: the original file is sent to the Laravel upload endpoint instead of step 3.
+ * API mode uses prepareApiUpload instead: same checks, then the original file goes to the Laravel upload endpoint.
  */
 export class UploadError extends Error {}
 
@@ -53,6 +53,31 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
   }
 }
 
+function nameFromFile(file: File): string {
+  return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 120) || 'Untitled image';
+}
+
+/**
+ * API mode: the same checks (type by content, size, readable), then the ORIGINAL file is sent to the Stride server,
+ * which validates it again and stores it. Nothing is resized or kept in the browser.
+ */
+export async function prepareApiUpload(file: File): Promise<MediaUpload> {
+  checkFileBasics(file);
+  const actual = sniff(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (!actual) throw new UploadError(`“${file.name}” doesn’t appear to be a valid JPG, PNG or WebP image.`);
+  let decoded;
+  try {
+    decoded = await decode(file);
+  } catch {
+    throw new UploadError(`“${file.name}” couldn’t be read. The file may be damaged.`);
+  }
+  const { width, height } = decoded;
+  decoded.close?.();
+  if (width < 50 || height < 50) throw new UploadError(`“${file.name}” is too small (${width}×${height}). Images must be at least 50 pixels wide and tall.`);
+  if (width > 6000 || height > 6000) throw new UploadError(`“${file.name}” is too large (${width}×${height}). Images can be at most 6000 pixels on each side.`);
+  return { name: nameFromFile(file), src: '', alt: '', credit: '', width, height, mimeType: actual, sizeBytes: file.size, file };
+}
+
 export async function prepareUpload(file: File): Promise<MediaUpload> {
   checkFileBasics(file);
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -86,7 +111,7 @@ export async function prepareUpload(file: File): Promise<MediaUpload> {
   const sizeBytes = Math.round(((src.length - src.indexOf(',') - 1) * 3) / 4);
 
   return {
-    name: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Untitled image',
+    name: nameFromFile(file),
     src,
     alt: '',
     credit: '',

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/States';
 import { useWorkspaceData } from '@/data/WorkspaceProvider';
 import { ArticleEditor } from './ArticleEditor';
+import { IS_DEMO } from '@/config/app';
 
 export function ArticleNotFound() {
   return (
@@ -16,10 +17,10 @@ export function ArticleNotFound() {
       />
       <EmptyState
         icon={<FileQuestion aria-hidden="true" />}
-        title="This article isn’t in the demo workspace"
+        title={IS_DEMO ? 'This article isn’t in the demo workspace' : 'This article doesn’t exist'}
         actions={<ButtonLink href="/blogs/articles" variant="primary">Back to all articles</ButtonLink>}
       >
-        It may have been deleted, or the demo workspace was reset.
+        {IS_DEMO ? 'It may have been deleted, or the demo workspace was reset.' : 'It may have been deleted by someone else.'}
       </EmptyState>
     </>
   );

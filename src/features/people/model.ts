@@ -1,9 +1,10 @@
 /**
- * Team model. Roles here only shape the interface; they are NOT security enforcement.
- * Phase 2: Laravel authenticates users and enforces every permission server-side.
+ * Team model. In the app, roles only shape the interface. In API mode the Stride server (Laravel) authenticates every
+ * person and enforces every permission; in demo mode nothing is enforced.
  */
 export type Role = 'administrator' | 'editor';
-export type PersonStatus = 'active' | 'invitation-draft' | 'inactive';
+/** invitation-draft: demo only (no email). invited: API — a single-use invitation link was issued. */
+export type PersonStatus = 'active' | 'invitation-draft' | 'invited' | 'inactive';
 
 export interface Person {
   id: string;
@@ -27,6 +28,7 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
 export const STATUS_LABELS: Record<PersonStatus, string> = {
   active: 'Active',
   'invitation-draft': 'Invitation draft',
+  invited: 'Invited',
   inactive: 'Inactive',
 };
 

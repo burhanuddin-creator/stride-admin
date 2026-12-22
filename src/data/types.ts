@@ -22,7 +22,8 @@ export interface Actor {
   role: Role;
 }
 
-export type PersistenceMode = 'browser' | 'memory';
+/** browser/memory: the demo workspace. server: the Stride API (nothing is kept in the browser). */
+export type PersistenceMode = 'browser' | 'memory' | 'server';
 
 export interface Persistence {
   mode: PersistenceMode;

@@ -11,3 +11,5 @@ test-results/
 .DS_Store
 npm-debug.log*
 .playwright-mcp/
+playwright-report-api/
+test-results-api/

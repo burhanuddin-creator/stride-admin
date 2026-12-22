@@ -35,6 +35,8 @@ export interface Article {
   updatedBy: string;
   /** Sample records shipped with the demo workspace. */
   sample?: boolean;
+  /** API mode: optimistic-concurrency version; sent back when saving so a newer change is never overwritten. */
+  version?: number;
 }
 
 /** The editable part of an article (what the editor form holds). */

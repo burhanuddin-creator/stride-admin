@@ -22,6 +22,7 @@ import { MAX_UPLOAD_BYTES, formatBytes, type MediaItem } from '../model';
 import { useMediaUpload } from '../useMediaUpload';
 import styles from './Media.module.css';
 import { UploadButton } from './UploadButton';
+import { IS_DEMO } from '@/config/app';
 
 function MediaDetailsDialog({ item, onClose }: { item: MediaItem; onClose: () => void }) {
   const { articles } = useWorkspaceData();
@@ -216,11 +217,19 @@ export function MediaLibraryScreen() {
       />
 
       <div className={styles.stack} style={{ marginBottom: 'var(--space-5)' }}>
-        <Alert tone="info" title="Uploads in Phase 1">
-          JPG, PNG or WebP, up to {formatBytes(MAX_UPLOAD_BYTES)} each. Demo uploads are resized and saved in this browser
-          only (about {formatBytes(used)} used), so browser storage can fill up. Durable uploads to the Stride server will be
-          connected in Phase 2. Sample images are generated illustrations from the approved Stride website package.
-        </Alert>
+        {IS_DEMO ? (
+          <Alert tone="info" title="Uploads in Phase 1">
+            JPG, PNG or WebP, up to {formatBytes(MAX_UPLOAD_BYTES)} each. Demo uploads are resized and saved in this browser
+            only (about {formatBytes(used)} used), so browser storage can fill up. Durable uploads to the Stride server will be
+            connected in Phase 2. Sample images are generated illustrations from the approved Stride website package.
+          </Alert>
+        ) : (
+          <Alert tone="info" title="Uploading images">
+            JPG, PNG or WebP, up to {formatBytes(MAX_UPLOAD_BYTES)} each and at least 50 pixels wide and tall. Images are stored
+            on the Stride server as uploaded, so export them at web size (about 2000 pixels wide) and without location data.
+            Images used by an article can’t be deleted.
+          </Alert>
+        )}
         {storageFull && (
           <Alert tone="error" title="Browser storage is full" live>
             Some images weren’t saved. Delete unused uploads below, or reset the demo workspace in Settings, then try again.

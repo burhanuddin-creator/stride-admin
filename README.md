@@ -1,12 +1,13 @@
-# Stride Admin: Phase 1 UI demonstration
+# Stride Admin
 
-Content-management admin for **Stride Physical Therapy**, planned for `admin.stridephysical.com`.
-It is a separate Next.js app. It does not touch the public website (`stridephysical.com`) or the Laravel API
-(`api.stridephysical.com`).
+Content-management admin for **Stride Physical Therapy**, at `admin.stridephysical.com` (production) and
+`staging-admin.stridephysical.com` (preview of the `staging` branch) — both using the production API.
+It is a separate Next.js app. It reads and saves content through the Stride Laravel API (`/admin-api/v1`, with a
+session cookie and CSRF token). It does not modify the public website.
 
-> **Phase 1 is a UI demonstration.** Sign-in and roles are simulated. Invitations and password resets send no email.
-> Publishing never changes the live website. All content is sample data saved in your own browser.
-> Please don't enter real passwords or patient information.
+> **Phase 2:** real accounts (administrator and client editor), invitations, password resets, and articles,
+> categories, media and settings stored on the server. The Phase 1 browser-only demo remains available for local
+> development with `NEXT_PUBLIC_DEMO_MODE=true`. Details: [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md).
 
 ![Dashboard](docs/screenshots/02-dashboard.png)
 
@@ -29,11 +30,26 @@ npm run build
 npm start              # http://localhost:3100
 ```
 
-There are no environment variables in Phase 1.
+### Environment
 
-## Entering the demo
+Copy `.env.example` to `.env.local`:
 
-Open <http://localhost:3100>. You are sent to the sign-in screen. Choose one of:
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | Origin of the Laravel API (no path; the app appends `/admin-api/v1`). `https://api.stridephysical.com` on **both** Vercel Production (`admin.stridephysical.com`) and Preview for the `staging` branch (`staging-admin.stridephysical.com`); `http://localhost:8000` locally. Without it the app shows a configuration error — it never falls back to sample data. |
+| `NEXT_PUBLIC_DEMO_MODE` | `true` = the Phase 1 browser-only demo (local development and Playwright only; refused on Vercel). Do not set it in any Vercel environment. |
+
+> **Shared production data.** `staging-admin.stridephysical.com` is a preview of the admin **code** only. It uses the
+> production API, so every account, article, category, setting and upload is the live production record, and one browser
+> session covers both admin domains. Test there only with clearly marked disposable content. Details:
+> [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md#environment).
+
+Running against a local API, creating the first administrator, and the cookie rules: see
+[docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md#local-development-against-the-api).
+
+## Entering the demo (demo mode only)
+
+With `NEXT_PUBLIC_DEMO_MODE=true`, open <http://localhost:3100>. You are sent to the sign-in screen. Choose one of:
 
 | Button | Signs in as | Can do |
 | --- | --- | --- |
@@ -77,7 +93,10 @@ Mobile: [dashboard](docs/screenshots/09-mobile-dashboard.png) ·
 [sign in](docs/screenshots/13-mobile-login.png).
 Regenerate with `npm run screenshots`.
 
-## Phase 1 limitations
+## Demo-mode limitations
+
+These apply only to the browser-only demo (`NEXT_PUBLIC_DEMO_MODE=true`). In API mode, sign-in, roles, email,
+uploads and publishing are handled by the Stride server.
 
 - **No backend.** Nothing is read from or sent to `api.stridephysical.com`. Settings shows "Backend connection: Not connected".
 - **Simulated sign-in and roles.** There are no accounts, passwords, sessions or tokens. Roles only change what the
@@ -121,7 +140,8 @@ src/
     activity/             Local activity model
   lib/                    Pure helpers: dates, slugs, URL safety, HTML sanitising (DOMPurify)
   styles/                 tokens.css (from the public site) and globals.css
-e2e/                      Playwright workflow tests
+e2e/                      Playwright workflow tests (demo mode)
+e2e-api/                  Real-browser integration tests against a throwaway local Laravel API
 e2e-screenshots/          Screenshot capture for this README
 docs/                     Phase 2 handoff, screenshots
 ```
@@ -157,9 +177,11 @@ npm test               # Vitest unit tests (validation, slugs, URL safety)
 npm run build          # production build
 npm run test:e2e       # Playwright: builds, starts on :4300, runs desktop (1440px) and mobile (390px) projects
 npm run check          # typecheck + lint + unit tests + build
+npm run test:api       # Playwright against a THROWAWAY LOCAL Laravel API (needs PHP and ../stride-platform/backend)
 ```
 
-Browser tests use the locally installed Microsoft Edge (`PW_CHANNEL=chrome` for Chrome, or `PW_CHANNEL=chromium` after
+Unit tests also cover the API client (CSRF, error mapping, session expiry) and the API repository (loading, version
+conflicts, multipart uploads). Browser tests build the app in demo mode and use the locally installed Microsoft Edge (`PW_CHANNEL=chrome` for Chrome, or `PW_CHANNEL=chromium` after
 `npx playwright install chromium`). They cover:
 
 - simulated sign-in, password reset and both roles' navigation
@@ -179,4 +201,5 @@ Browser tests use the locally installed Microsoft Edge (`PW_CHANNEL=chrome` for 
 
 ## Phase 2
 
-See [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md) for where the Laravel API replaces the demo data.
+See [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md): modes, API client, session handling, differences from the
+original proposals, environment per Vercel project, and what remains.

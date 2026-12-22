@@ -6,6 +6,9 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field, formStyles } from '@/components/ui/Field';
+import { IS_DEMO } from '@/config/app';
+import { errorMessage } from '@/data/errors';
+import { useBackend } from '@/data/WorkspaceProvider';
 import { EMAIL_PATTERN } from '@/features/people/model';
 import { AuthLayout, authStyles as styles } from './AuthLayout';
 
@@ -13,13 +16,32 @@ export function ResetRequestScreen() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
+  const backend = useBackend();
+  const [busy, setBusy] = useState(false);
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     if (!email.trim()) return setError('Enter your email address.');
     if (!EMAIL_PATTERN.test(email.trim())) return setError('Enter an email address like name@example.com.');
     setError(undefined);
+    setFailure(null);
+    if (backend) {
+      setBusy(true);
+      try {
+        // Always the same answer, whether or not an account exists.
+        const result = await backend.api.post<{ message: string }>('/forgot-password', { json: { email: email.trim() }, quietUnauthenticated: true });
+        setServerMessage(result.message);
+      } catch (e) {
+        setBusy(false);
+        setFailure(errorMessage(e));
+        return;
+      }
+      setBusy(false);
+    }
     setSubmitted(true);
     window.setTimeout(() => resultRef.current?.focus(), 0);
   };
@@ -33,7 +55,14 @@ export function ResetRequestScreen() {
           <p className={styles.cardIntro}>Enter the email address for your Stride Admin account.</p>
         </div>
 
-        {submitted ? (
+        {submitted && !IS_DEMO ? (
+          <div ref={resultRef} tabIndex={-1}>
+            <Alert tone="info" title="Check your email" live>
+              <p>{serverMessage}</p>
+              <p>The link works once. If nothing arrives within a few minutes, check spam, or ask an administrator.</p>
+            </Alert>
+          </div>
+        ) : submitted ? (
           <div ref={resultRef} tabIndex={-1}>
             <Alert tone="info" title="Demo only — no email was sent" live>
               <p>
@@ -44,20 +73,25 @@ export function ResetRequestScreen() {
           </div>
         ) : (
           <form className={styles.form} onSubmit={onSubmit} noValidate aria-label="Request a password reset">
+            {failure && (
+              <Alert tone="error" live>
+                {failure}
+              </Alert>
+            )}
             <Field id="reset-email" label="Email address" error={error}>
               {(control) => (
                 <input
                   {...control}
                   className={formStyles.control}
                   type="email"
-                  autoComplete="off"
+                  autoComplete={IS_DEMO ? 'off' : 'username'}
                   inputMode="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               )}
             </Field>
-            <Button type="submit" variant="primary" icon={<MailCheck aria-hidden="true" />}>
+            <Button type="submit" variant="primary" busy={busy} icon={<MailCheck aria-hidden="true" />}>
               Request reset link
             </Button>
           </form>
@@ -67,7 +101,7 @@ export function ResetRequestScreen() {
           <ArrowLeft aria-hidden="true" width={16} height={16} />
           Back to sign in
         </Link>
-        <p className={styles.footnote}>Phase 1 UI demonstration. No emails are sent and nothing is stored.</p>
+        {IS_DEMO && <p className={styles.footnote}>Phase 1 UI demonstration. No emails are sent and nothing is stored.</p>}
       </div>
     </AuthLayout>
   );

@@ -29,6 +29,7 @@ import { StatusBadge } from './ArticleBits';
 import { RichTextEditor } from './RichTextEditor';
 import { TagInput } from './TagInput';
 import styles from './ArticleEditor.module.css';
+import { IS_DEMO } from '@/config/app';
 
 const FIELD_IDS: Record<ArticleField, string> = {
   title: 'article-title',
@@ -81,6 +82,9 @@ export function ArticleEditor({ article }: { article: Article | null }) {
     article ? draftOf(article) : { ...emptyDraft('original', data.settings.defaultAuthor), publishedOn: todayIsoDate() },
   );
   const [draft, setDraft] = useState<ArticleDraft>(initial);
+  // API mode: the version this editor last loaded or saved. Saving sends it, so the server refuses to overwrite a newer
+  // change by someone else (409) instead of silently replacing it. undefined = use the workspace's current version.
+  const [version, setVersion] = useState<number | undefined>(article?.version);
   const [baseline, setBaseline] = useState(() => serialise(initial));
   const [bodyTextLength, setBodyTextLength] = useState(() => htmlToText(initial.bodyHtml).length);
   const [slugTouched, setSlugTouched] = useState(!!article);
@@ -132,6 +136,7 @@ export function ArticleEditor({ article }: { article: Article | null }) {
     setAttempt(null);
     setFormError(null);
     setSlugTouched(true);
+    setVersion(saved.version);
     notify(message);
     if (!article) router.replace(`/blogs/articles/${saved.id}`);
   };
@@ -159,7 +164,7 @@ export function ArticleEditor({ article }: { article: Article | null }) {
     }
     setSaving('draft');
     try {
-      const saved = await repository.saveArticle(current?.id ?? null, draft, actor);
+      const saved = await repository.saveArticle(current?.id ?? null, draft, actor, { version });
       afterSave(saved, article ? 'Changes saved.' : 'Draft saved.');
     } catch (error) {
       handleError(error, mode);
@@ -183,8 +188,17 @@ export function ArticleEditor({ article }: { article: Article | null }) {
   const publish = async () => {
     setSaving('publish');
     try {
-      const saved = await repository.publishArticle(current?.id ?? null, draft, actor);
-      afterSave(saved, status === 'published' ? 'Published article updated (demo only).' : 'Article published in the demo workspace.');
+      const saved = await repository.publishArticle(current?.id ?? null, draft, actor, { version });
+      afterSave(
+        saved,
+        IS_DEMO
+          ? status === 'published'
+            ? 'Published article updated (demo only).'
+            : 'Article published in the demo workspace.'
+          : status === 'published'
+            ? 'Published article updated.'
+            : 'Article published.',
+      );
     } catch (error) {
       setPending(null);
       handleError(error, 'publish');
@@ -590,7 +604,11 @@ export function ArticleEditor({ article }: { article: Article | null }) {
               <Field
                 id={FIELD_IDS.publishedOn}
                 label="Publication date"
-                hint="Shown on the article. Scheduled publishing isn’t available yet: articles go live in the demo when you publish, so future dates can’t be used."
+                hint={
+                  IS_DEMO
+                    ? 'Shown on the article. Scheduled publishing isn’t available yet: articles go live in the demo when you publish, so future dates can’t be used.'
+                    : 'Shown on the article. Scheduled publishing isn’t available yet: articles go live when you publish, so future dates can’t be used.'
+                }
                 error={err('publishedOn')}
               >
                 {(control) => (
@@ -681,7 +699,7 @@ export function ArticleEditor({ article }: { article: Article | null }) {
                       disabled={dirty}
                       onClick={async () => {
                         try {
-                          await repository.restoreArticle(current.id, actor);
+                          setVersion((await repository.restoreArticle(current.id, actor)).version);
                           notify('Restored to drafts.');
                         } catch (e) {
                           notify(errorMessage(e), 'error');
@@ -698,6 +716,7 @@ export function ArticleEditor({ article }: { article: Article | null }) {
                       onClick={async () => {
                         try {
                           await repository.archiveArticles([current.id], actor);
+                          setVersion(undefined); // archiving changed the version on the server
                           setDraft((d) => ({ ...d, featured: false }));
                           setBaseline(serialise({ ...draft, featured: false }));
                           notify('Article archived.');
@@ -763,7 +782,11 @@ export function ArticleEditor({ article }: { article: Article | null }) {
           <li>Category: {categoryName(data.categories, draft.categoryId)}</li>
           {draft.featured && <li>{otherFeatured ? `Becomes the featured article, replacing “${otherFeatured.title}”.` : 'Becomes the featured article.'}</li>}
         </ul>
-        <Alert tone="info">Phase 1 demo: this updates the sample workspace in your browser only. The live website is not changed.</Alert>
+        <Alert tone="info">
+          {IS_DEMO
+            ? 'Phase 1 demo: this updates the sample workspace in your browser only. The live website is not changed.'
+            : 'The article becomes public on the Stride blog feed as soon as you publish. You can unpublish it at any time.'}
+        </Alert>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -774,11 +797,12 @@ export function ArticleEditor({ article }: { article: Article | null }) {
         onConfirm={async () => {
           if (!current) return;
           const saved = await repository.unpublishArticle(current.id, actor);
+          setVersion(saved.version);
           notify('Article unpublished. It is now a draft.');
           setDraft((d) => ({ ...d, featured: saved.featured }));
         }}
       >
-        <p>The article moves back to drafts. In Phase 1 this changes the demo only.</p>
+        <p>{IS_DEMO ? 'The article moves back to drafts. In Phase 1 this changes the demo only.' : 'The article moves back to drafts and stops being public.'}</p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -795,7 +819,9 @@ export function ArticleEditor({ article }: { article: Article | null }) {
           router.replace('/blogs/articles');
         }}
       >
-        <p>“{current?.title}” will be permanently removed from this demo workspace. This can’t be undone.</p>
+        <p>
+          “{current?.title}” will be permanently removed{IS_DEMO ? ' from this demo workspace' : ''}. This can’t be undone.
+        </p>
       </ConfirmDialog>
 
       <p className={styles.note} style={{ marginTop: 'var(--space-6)' }}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Pencil, Send, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -17,6 +17,13 @@ import { useRepository, useWorkspaceData } from '@/data/WorkspaceProvider';
 import { RequireCapability } from '@/features/auth/RequireCapability';
 import { useCurrentUser } from '@/features/auth/SessionProvider';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, STATUS_LABELS, type Person, type PersonStatus, type Role } from '../model';
+import { IS_DEMO } from '@/config/app';
+
+/** Status choices when editing: the demo's own set, or what the server supports (invited stays invited until accepted). */
+function statusOptions(current: PersonStatus): PersonStatus[] {
+  if (IS_DEMO) return ['active', 'invitation-draft', 'inactive'];
+  return current === 'invited' ? ['invited', 'inactive'] : ['active', 'inactive'];
+}
 
 type Editing = { mode: 'invite' } | { mode: 'edit'; person: Person } | null;
 
@@ -61,15 +68,21 @@ function PersonDialog({ editing, onClose, onInvited }: { editing: Exclude<Editin
       open
       onClose={onClose}
       dismissDisabled={busy}
-      title={original ? 'Edit sample account' : 'Prepare an invitation draft'}
-      description={original ? undefined : 'Records the invitation in this demo. No email is sent.'}
+      title={original ? (IS_DEMO ? 'Edit sample account' : 'Edit account') : IS_DEMO ? 'Prepare an invitation draft' : 'Invite a team member'}
+      description={
+        original
+          ? undefined
+          : IS_DEMO
+            ? 'Records the invitation in this demo. No email is sent.'
+            : 'They receive an email with a single-use link (valid for 72 hours) to choose their own password.'
+      }
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" form="person-form" busy={busy}>
-            {original ? 'Save account' : 'Save invitation draft'}
+            {original ? 'Save account' : IS_DEMO ? 'Save invitation draft' : 'Send invitation'}
           </Button>
         </>
       }
@@ -91,7 +104,12 @@ function PersonDialog({ editing, onClose, onInvited }: { editing: Exclude<Editin
         <Field id="person-name" label="Name" error={errors.name}>
           {(control) => <input {...control} data-autofocus className={formStyles.control} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-        <Field id="person-email" label="Email address" hint="Use example addresses in the demo — invitations aren’t sent." error={errors.email}>
+        <Field
+          id="person-email"
+          label="Email address"
+          hint={IS_DEMO ? 'Use example addresses in the demo — invitations aren’t sent.' : 'They sign in with this address.'}
+          error={errors.email}
+        >
           {(control) => (
             <input {...control} className={formStyles.control} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
           )}
@@ -122,7 +140,11 @@ function PersonDialog({ editing, onClose, onInvited }: { editing: Exclude<Editin
           {errors.role && <p className={formStyles.error}>{errors.role}</p>}
         </fieldset>
         {original && (
-          <Field id="person-status" label="Status" hint={isSelf ? undefined : 'Inactive accounts can’t use the demo entry buttons.'}>
+          <Field
+            id="person-status"
+            label="Status"
+            hint={isSelf ? undefined : IS_DEMO ? 'Inactive accounts can’t use the demo entry buttons.' : 'Inactive accounts can’t sign in, and are signed out at once.'}
+          >
             {(control) => (
               <select
                 {...control}
@@ -131,7 +153,7 @@ function PersonDialog({ editing, onClose, onInvited }: { editing: Exclude<Editin
                 disabled={isSelf}
                 onChange={(e) => setStatus(e.target.value as PersonStatus)}
               >
-                {(Object.keys(STATUS_LABELS) as PersonStatus[]).map((s) => (
+                {statusOptions(original.status).map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABELS[s]}
                   </option>
@@ -160,30 +182,56 @@ function PeopleContent() {
   const [removing, setRemoving] = useState<Person | null>(null);
   const [invited, setInvited] = useState<Person | null>(null);
 
-  const statusTone = (s: PersonStatus) => (s === 'active' ? 'success' : s === 'invitation-draft' ? 'warning' : 'neutral');
+  const statusTone = (s: PersonStatus) => (s === 'active' ? 'success' : s === 'invitation-draft' || s === 'invited' ? 'warning' : 'neutral');
+  const [resending, setResending] = useState<string | null>(null);
+  const resend = async (p: Person) => {
+    if (!repository.resendInvitation || resending) return;
+    setResending(p.id);
+    try {
+      const sent = await repository.resendInvitation(p.id, actor);
+      notify(sent ? `Sent a new invitation to ${p.email}.` : `New invitation link created for ${p.name}, but email is turned off on the server — ask the server administrator for the link.`);
+    } catch (error) {
+      notify(errorMessage(error), 'error');
+    } finally {
+      setResending(null);
+    }
+  };
 
   return (
     <>
       <PageHeader
         breadcrumbs={[{ label: 'Overview', href: '/overview' }, { label: 'People & access' }]}
         title="People & access"
-        description="Sample team accounts for the demonstration. Administrators manage the team and workspace settings; client editors manage articles, categories and media."
+        description={
+          IS_DEMO
+            ? 'Sample team accounts for the demonstration. Administrators manage the team and workspace settings; client editors manage articles, categories and media.'
+            : 'Who can sign in to Stride Admin. Administrators manage the team and settings; client editors manage articles, categories and media.'
+        }
         actions={
           <Button variant="primary" icon={<UserPlus aria-hidden="true" />} onClick={() => setEditing({ mode: 'invite' })}>
-            Prepare invitation
+            {IS_DEMO ? 'Prepare invitation' : 'Invite someone'}
           </Button>
         }
       />
 
       <div style={{ display: 'grid', gap: 'var(--space-4)', marginBottom: 'var(--space-5)' }}>
-        <Alert tone="warning" title="Roles here are not security">
-          These roles only change what this demo shows. Anyone with browser access could change them. In Phase 2 the Stride
-          server (Laravel) will authenticate every person and enforce permissions on every request.
-        </Alert>
-        {invited && (
+        {IS_DEMO && (
+          <Alert tone="warning" title="Roles here are not security">
+            These roles only change what this demo shows. Anyone with browser access could change them. In Phase 2 the Stride
+            server (Laravel) will authenticate every person and enforce permissions on every request.
+          </Alert>
+        )}
+        {invited && IS_DEMO && (
           <Alert tone="success" title="Invitation draft saved" live>
             {invited.name} ({invited.email}) was added as an invitation draft. No email was sent — invitations will be sent
             by the Stride server in Phase 2.
+          </Alert>
+        )}
+        {invited && !IS_DEMO && (
+          <Alert tone={repository.lastInvitationEmailSent?.() ? 'success' : 'warning'} title="Invitation created" live>
+            {repository.lastInvitationEmailSent?.()
+              ? `${invited.name} (${invited.email}) will receive an email with a link to choose a password. The link works once and expires in 72 hours.`
+              : `${invited.name} (${invited.email}) was added, but email is turned off on the server, so no message was sent. The server administrator can create the link with “php artisan stride:admin:invite-link”.`}
           </Alert>
         )}
       </div>
@@ -218,6 +266,11 @@ function PeopleContent() {
                     </td>
                     <td>
                       <div className={tableStyles.actions}>
+                        {!IS_DEMO && p.status === 'invited' && (
+                          <Button size="sm" icon={<Send aria-hidden="true" />} busy={resending === p.id} onClick={() => void resend(p)}>
+                            Resend<span className="visually-hidden"> invitation to {p.name}</span>
+                          </Button>
+                        )}
                         <Button size="sm" icon={<Pencil aria-hidden="true" />} onClick={() => setEditing({ mode: 'edit', person: p })}>
                           Edit<span className="visually-hidden"> {p.name}</span>
                         </Button>
@@ -263,8 +316,8 @@ function PeopleContent() {
         }}
       >
         <p>
-          {removing?.name} ({removing?.email}) will be removed from this sample team. Their articles are kept. This changes the
-          demo only.
+          {removing?.name} ({removing?.email}) will be removed{IS_DEMO ? ' from this sample team' : ' and can no longer sign in'}. Their
+          articles are kept.{IS_DEMO ? ' This changes the demo only.' : ''}
         </p>
       </ConfirmDialog>
     </>

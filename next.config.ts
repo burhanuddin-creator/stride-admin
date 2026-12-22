@@ -1,9 +1,16 @@
 import type { NextConfig } from 'next';
 
 /**
- * Stride admin — Phase 1 UI demonstration.
- * There is deliberately no API base URL, rewrite or proxy here: Phase 1 never talks to api.stridephysical.com.
+ * Stride admin. The browser talks to the Laravel API directly (NEXT_PUBLIC_API_BASE_URL, credentialed CORS on the API);
+ * there is no rewrite or proxy here.
+ *
+ * Demo mode (NEXT_PUBLIC_DEMO_MODE=true, browser-only sample data) is for local development and tests. It must never be
+ * deployed: a Vercel build with it switched on fails here.
  */
+if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && process.env.VERCEL) {
+  throw new Error('NEXT_PUBLIC_DEMO_MODE=true is not allowed on Vercel. Remove it and set NEXT_PUBLIC_API_BASE_URL.');
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {

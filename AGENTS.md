@@ -11,12 +11,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # Stride Admin — project rules
 
 - Separate app from the public site (`../stridephysical`) and the Laravel API (`api.stridephysical.com`). Never modify either from here.
-- Phase 1 is a UI demonstration: no API calls, real authentication, emails or deployment. Data goes through `AdminRepository`
-  (`src/data/repository.ts`); screens never touch `localStorage` directly (only `src/data/*` and the session provider do).
+- Data goes through `AdminRepository` (`src/data/repository.ts`): `apiRepository.ts` (Laravel API, default) or `localRepository.ts`
+  (demo, `NEXT_PUBLIC_DEMO_MODE=true`, local/tests only). Screens never call `fetch` or touch `localStorage` directly. API mode
+  never falls back to sample data; never store passwords, tokens or the CSRF token in browser storage. See docs/PHASE_2_HANDOFF.md.
+- Both deployed admins (`admin.` and `staging-admin.stridephysical.com`) use the PRODUCTION API and data. Never run automated
+  write/delete tests against them; manual checks use clearly marked disposable content only.
 - Feature code lives in `src/features/<module>/` (model, validation, components). Shared UI is in `src/components/ui/`.
   New admin modules add a nav entry in `src/config/navigation.ts` and a route folder in `src/app/(admin)/`.
 - Use the semantic tokens in `src/styles/tokens.css` (copied from the public site), CSS Modules per component, lucide icons.
-- Roles are interface-only. Never describe them as security; Laravel enforces permissions in Phase 2.
+- UI permission checks only hide controls; the Laravel API enforces every permission. Never describe the UI checks as security.
 - Sample images are generated illustrations from the approved website package — keep them labelled as illustrations.
   No real patient information, passwords or personal emails in sample data (use example.com).
 - Checks: `npm run check` (typecheck, lint, unit tests, build) and `npm run test:e2e` (Playwright on local Edge).
